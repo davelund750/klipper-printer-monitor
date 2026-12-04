@@ -10,7 +10,13 @@ and version numbers follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
-No current unreleased changes.
+### Fixed
+- Casting finds screens on Raspberry Pi OS. Its pychromecast (9.x) doesn't
+  have the device details the code read, so every search failed and the Cast
+  menu stayed empty.
+- On a fresh install, the kiosk opens the setup wizard as soon as the
+  dashboard's server is up, instead of first waiting 90 seconds for a
+  printer that hasn't been set up yet.
 
 ## 1.0.1 - 2026-12-04
 

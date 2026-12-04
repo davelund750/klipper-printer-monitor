@@ -54,6 +54,12 @@ class InstallerTest(unittest.TestCase):
         self.assertIn(f"/etc/systemd/system/{service}.timer", self.install)
         self.assertIn(f"systemctl enable --now {service}.timer", self.install)
 
+    def test_the_kiosk_knows_when_no_printer_is_set_up(self):
+        # kiosk.sh stops waiting for the printer on this message from the
+        # server, so a fresh install opens the setup wizard right away.
+        message = one(r"\|no printer address is set up", read("kiosk/kiosk.sh"), "kiosk's check")[1:]
+        self.assertIn(f'OSError("{message}', read("server/server.py"))
+
     def test_installs_chromium_rather_than_stopping(self):
         # Trixie's Raspberry Pi OS image comes without Chromium; stopping there
         # skipped the rest of the setup (kiosk autostart, go2rtc, updates).

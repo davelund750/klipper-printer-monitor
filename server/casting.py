@@ -139,8 +139,19 @@ def local_address(host):
         return s.getsockname()[0]
 
 
+def device_host(device):
+    """A Cast device's address. pychromecast 10 and later know it from
+    discovery (cast_info); 9.x, which Raspberry Pi OS ships, only once the
+    connection is open (after device.wait()). None if not known yet."""
+    info = getattr(device, "cast_info", None)
+    return getattr(info, "host", None) or getattr(device.socket_client, "host", None)
+
+
 class Caster:
-    """The screens found, and which are being cast to."""
+    """The screens found, and which are being cast to.
+
+    Devices are read through the properties every pychromecast version has
+    (name, model_name, cast_type, uuid), not cast_info, which 9.x lacks."""
 
     def __init__(self, port, cast_module=None):
         self.port = port
@@ -172,7 +183,7 @@ class Caster:
         with self.lock:
             if refresh or not self.found_at:
                 casts, browser = self.cc.get_chromecasts(timeout=5)
-                found = {str(c.cast_info.uuid): c for c in casts if c.cast_info.cast_type == "cast"}
+                found = {str(c.uuid): c for c in casts if c.cast_type == "cast"}
                 browser_of = {device_id: browser for device_id in found}
                 # Screens being cast to that missed this search keep their old
                 # connection, and with it the old discovery.
@@ -192,7 +203,7 @@ class Caster:
                         try:
                             old.socket_client.disconnect()
                         except Exception as e:  # pychromecast raises its own types
-                            print(f"Cast: couldn't close the old connection to {old.cast_info.friendly_name}: {e}", flush=True)
+                            print(f"Cast: couldn't close the old connection to {old.name}: {e}", flush=True)
                 # Then any discovery no screen relies on now (this one too, if
                 # it found none) is stopped.
                 in_use = set(map(id, browser_of.values()))
@@ -205,17 +216,17 @@ class Caster:
                 self.found_at = time.time()
             return [{
                 "id": device_id,
-                "name": c.cast_info.friendly_name,
-                "model": c.cast_info.model_name,
+                "name": c.name,
+                "model": c.model_name,
                 "casting": device_id in self.active,
-            } for device_id, c in sorted(self.devices.items(), key=lambda item: item[1].cast_info.friendly_name)]
+            } for device_id, c in sorted(self.devices.items(), key=lambda item: item[1].name or "")]
 
     def start(self, device_id):
         """Casts to a screen (in the background). False if it isn't known."""
         device = self.devices.get(device_id)
         if not device:
             return False
-        self.active[device_id] = {"name": device.cast_info.friendly_name, "host": device.cast_info.host, "tried": 0}
+        self.active[device_id] = {"name": device.name, "host": device_host(device), "tried": 0}
         threading.Thread(target=self.cast, args=(device_id,), daemon=True).start()
         self.watch()
         return True
@@ -229,7 +240,7 @@ class Caster:
                 device.wait(timeout=10)
                 device.quit_app()
             except Exception as e:  # pychromecast raises its own types
-                print(f"Cast: couldn't stop {device.cast_info.friendly_name}: {e}", flush=True)
+                print(f"Cast: couldn't stop {device.name}: {e}", flush=True)
         return True
 
     def cast(self, device_id):
@@ -240,10 +251,13 @@ class Caster:
         if not device or not entry:
             return False
         entry["tried"] = time.time()
-        host = device.cast_info.host
-        url = f"http://{local_address(host)}:{self.port}/?cast"
         try:
             device.wait(timeout=10)
+            host = device_host(device)
+            if not host:
+                raise OSError("its address isn't known (not connected)")
+            entry["host"] = host  # what its status check-ins come from
+            url = f"http://{local_address(host)}:{self.port}/?cast"
             dash = self.loaders.get(device_id)
             if dash is None:
                 dash = self.loaders[device_id] = DashCastController()

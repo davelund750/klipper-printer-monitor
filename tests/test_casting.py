@@ -21,6 +21,15 @@ import casting  # noqa: E402
 DASHCAST = "84912283"
 
 
+def wait_until(check, secs=3):
+    end = time.time() + secs
+    while time.time() < end:
+        if check():
+            return True
+        time.sleep(0.05)
+    return False
+
+
 class FakeDevice:
     """A Cast device: runs whatever app it's told to; on being sent a page,
     "loads" it by calling on_load (the test makes that a status check-in)."""
@@ -35,6 +44,12 @@ class FakeDevice:
         self.on_load = None
         self.disconnected = False
         self.socket_client = SimpleNamespace(disconnect=lambda: setattr(self, "disconnected", True))
+
+    # As pychromecast 10+ has them (read from cast_info), and 9.x (its own).
+    name = property(lambda self: self.cast_info.friendly_name)
+    model_name = property(lambda self: self.cast_info.model_name)
+    cast_type = property(lambda self: self.cast_info.cast_type)
+    uuid = property(lambda self: self.cast_info.uuid)
 
     def again(self):
         """The same device, as a new search finds it: a new connection."""
@@ -59,6 +74,27 @@ class FakeDevice:
 
     def quit_app(self):
         self.status.app_id = None
+
+
+class OldFakeDevice(FakeDevice):
+    """A device as pychromecast 9.x (Raspberry Pi OS's) has it: no cast_info,
+    and its address known only once its connection is open (wait())."""
+
+    def __init__(self, name, cast_type="cast", host="10.0.0.5"):
+        super().__init__(name, cast_type, host)
+        info = self.cast_info
+        del self.cast_info
+        self._name, self._model, self._type, self._uuid, self._host = (
+            info.friendly_name, info.model_name, info.cast_type, info.uuid, info.host)
+        self.socket_client = SimpleNamespace(host=None, disconnect=lambda: setattr(self, "disconnected", True))
+
+    name = property(lambda self: self._name)
+    model_name = property(lambda self: self._model)
+    cast_type = property(lambda self: self._type)
+    uuid = property(lambda self: self._uuid)
+
+    def wait(self, timeout=None):
+        self.socket_client.host = self._host
 
 
 class FakeDashCast:
@@ -180,6 +216,18 @@ class CasterTest(unittest.TestCase):
         self.assertEqual(self.tv.loads, ["http://10.0.0.2:8000/?cast"])
         self.assertEqual(self.tv.status.app_id, DASHCAST)
         self.assertEqual(len(self.tv.handlers), 1)
+
+    def test_works_with_raspberry_pi_os_pychromecast(self):
+        # pychromecast 9.x: no cast_info; the address comes with the connection.
+        tv = OldFakeDevice("Office TV")
+        self.cc.devices = [tv, OldFakeDevice("Kitchen speaker", cast_type="audio", host="10.0.0.7")]
+        self.assertEqual([d["name"] for d in self.caster.find()], ["Office TV"])
+        tv_id = str(tv.uuid)
+        tv.on_load = lambda url: self.caster.note_seen("10.0.0.5")
+        self.assertTrue(self.caster.start(tv_id))
+        self.assertTrue(wait_until(lambda: tv.loads))
+        self.assertEqual(tv.loads, ["http://10.0.0.2:8000/?cast"])
+        self.assertEqual(self.caster.active[tv_id]["host"], "10.0.0.5")
 
     def test_tries_again_when_the_page_is_dropped(self):
         # The first address is silently dropped ("Waiting for address").

@@ -29,8 +29,11 @@ log "kiosk.sh starting"
 # Wait for the local server, and for the server to reach the printer (its
 # status says "connected": true). The page copes with neither, but starting
 # the camera before the printer answers just leaves it blank for a while.
+# Until a printer address is set up (a fresh install), there's no printer to
+# wait for: the setup wizard asks for it.
 for ((i = 0; i < MAX_WAIT_SECS; i++)); do
-  if curl -fsS --max-time 4 "http://127.0.0.1:8000/api/status" 2>/dev/null | grep -q '"connected": true'; then
+  if curl -fsS --max-time 4 "http://127.0.0.1:8000/api/status" 2>/dev/null \
+      | grep -qE '"connected": true|no printer address is set up'; then
     break
   fi
   sleep 1
