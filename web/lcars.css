@@ -331,3 +331,9 @@ body.lcars .toast {
 }
 
 body.lcars .toast.bad { border-left-color: var(--lc-red); color: var(--lc-red); }
+
+/* The clock under the camera. */
+body.lcars .idle-clock { background: #000; border-top: var(--lc-gap) solid #000; box-shadow: inset 0 2px 0 var(--lc-violet); }
+body.lcars #idle-hm { color: var(--lc-orange); font-weight: 400; font-size: 17vh; letter-spacing: 0.02em; }
+body.lcars .idle-ampm { color: var(--lc-peach); font-weight: 400; letter-spacing: 0.1em; }
+body.lcars .idle-date { color: var(--lc-lavender); text-transform: uppercase; letter-spacing: 0.14em; }

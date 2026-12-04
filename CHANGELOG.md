@@ -10,7 +10,12 @@ and version numbers follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
-No current unreleased changes.
+### Added
+
+- A clock under the camera: whenever there's no layer preview to show
+  (idle, or a job just starting), the camera takes the top half and the time
+  and date the bottom half, styled for each look. Tapping the camera still
+  fills the screen with it.
 
 ## 1.0.2 - 2026-12-04
 

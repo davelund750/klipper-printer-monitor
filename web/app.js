@@ -798,6 +798,10 @@ function renderPreview(s) {
   if (!preview) viewMode = "camera";
   if (split) viewMode = preview ? "preview" : "camera";
   document.body.classList.toggle("split", split && !!preview);
+  // No layer preview (nothing printing, or a job just starting): the camera
+  // on top and a clock below, where the split screen's preview goes.
+  document.body.classList.toggle("with-clock", !preview);
+  $("idle-clock").hidden = !!preview;
   const showing = viewMode === "preview";
   $("view-switch").textContent = showing ? "Camera" : "Preview";
   $("preview").hidden = !showing;
@@ -1386,7 +1390,13 @@ async function poll() {
 }
 
 function tickClock() {
-  $("clock").textContent = clockTime(Date.now() / 1000);
+  const now = Date.now() / 1000;
+  $("clock").textContent = clockTime(now);
+  // The big clock under the camera: "3:42" and "PM" apart, so the PM can be smaller.
+  const [hm, ampm = ""] = clockTime(now).split(/\s/); // (a narrow space, in newer browsers)
+  $("idle-hm").textContent = hm;
+  $("idle-ampm").textContent = ampm;
+  $("idle-date").textContent = new Date(now * 1000).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
 
 const SETTINGS_CHECK_MS = 30000;

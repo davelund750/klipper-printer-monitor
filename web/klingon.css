@@ -281,3 +281,9 @@ body.klingon .toast {
 }
 
 body.klingon .toast.bad { border-left-color: var(--kl-blood); color: var(--kl-blood); }
+
+/* The clock under the camera. */
+body.klingon .idle-clock { background: linear-gradient(180deg, var(--kl-ember), #0a0102); border-top: 2px solid var(--kl-blood); }
+body.klingon #idle-hm { color: var(--kl-amber); font-weight: 600; text-shadow: 0 0 14px rgba(240, 168, 48, 0.25); }
+body.klingon .idle-ampm { color: var(--kl-gold); }
+body.klingon .idle-date { color: var(--kl-bone); text-transform: uppercase; letter-spacing: 0.16em; }

@@ -46,6 +46,11 @@
         <div id="preview-note" class="preview-note" hidden></div>
         <!-- The model being printed: its slicer's preview picture. -->
         <img id="job-thumb" class="job-thumb" alt="" hidden>
+        <!-- Under the camera whenever there's no layer preview (see renderPreview). -->
+        <div id="idle-clock" class="idle-clock" hidden>
+          <div class="idle-time"><span id="idle-hm"></span><span id="idle-ampm" class="idle-ampm"></span></div>
+          <div id="idle-date" class="idle-date"></div>
+        </div>
         <div class="camera-tap"></div>
         <div id="camera-msg" class="camera-msg" hidden>Camera unavailable</div>
         <!-- Camera / layer preview, while a job is printing. -->
