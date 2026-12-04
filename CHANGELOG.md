@@ -10,7 +10,10 @@ and version numbers follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
-No current unreleased changes.
+### Fixed
+- The installer installs Chromium when it's missing (Raspberry Pi OS Trixie
+  comes without it) instead of stopping there, which left the kiosk without
+  its autostart, boot splash, casting and weekly updates.
 
 ## 1.0.0 - 2026-11-17
 

@@ -54,6 +54,14 @@ class InstallerTest(unittest.TestCase):
         self.assertIn(f"/etc/systemd/system/{service}.timer", self.install)
         self.assertIn(f"systemctl enable --now {service}.timer", self.install)
 
+    def test_installs_chromium_rather_than_stopping(self):
+        # Trixie's Raspberry Pi OS image comes without Chromium; stopping there
+        # skipped the rest of the setup (kiosk autostart, go2rtc, updates).
+        before = self.install.index("# ---- chromium kiosk autostart ----")
+        section = self.install[before:self.install.index("# ---- kiosk desktop ----")]
+        self.assertIn("sudo apt-get install -y chromium\n", section)
+        self.assertLess(self.install.index("sudo apt-get update"), before)
+
     def test_the_boot_splash_theme_name_matches_its_files(self):
         theme = one(r"^SPLASH_DIR=/usr/share/plymouth/themes/([\w-]+)$", self.install, "splash theme")
         self.assertIn(f'= "{theme}" ]', self.install)

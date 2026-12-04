@@ -72,6 +72,12 @@ PY
   echo
 fi
 
+# ---- packages ----
+# Fresh package lists, so the installs below find current versions.
+echo "==> Updating package lists"
+sudo apt-get update
+echo
+
 # ---- emoji font ----
 # The setup wizard's country flags and Wi-Fi lock are emoji, and Raspberry Pi
 # OS ships without a color emoji font, so Chromium would draw them as empty
@@ -107,9 +113,19 @@ echo
 echo "==> Installing kiosk autostart entry"
 CHROMIUM_BIN="$(command -v chromium-browser || command -v chromium || true)"
 if [ -z "$CHROMIUM_BIN" ]; then
-  echo "Couldn't find chromium-browser or chromium on PATH." >&2
-  echo "Install it first, e.g.: sudo apt install -y chromium-browser" >&2
-  echo "...then re-run this script." >&2
+  # Not every Raspberry Pi OS image includes it (Trixie's doesn't). The
+  # package is "chromium" now, "chromium-browser" on older releases.
+  echo "    Chromium isn't installed; installing it (this can take a few minutes)"
+  if apt-cache show chromium >/dev/null 2>&1; then
+    sudo apt-get install -y chromium
+  else
+    sudo apt-get install -y chromium-browser
+  fi
+  CHROMIUM_BIN="$(command -v chromium-browser || command -v chromium || true)"
+fi
+if [ -z "$CHROMIUM_BIN" ]; then
+  echo "Couldn't install Chromium. Install it (sudo apt install -y chromium)," >&2
+  echo "then re-run this script." >&2
   exit 1
 fi
 
