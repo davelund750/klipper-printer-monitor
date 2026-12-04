@@ -10,6 +10,10 @@ and version numbers follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+No current unreleased changes.
+
+## 1.0.2 - 2026-12-04
+
 ### Fixed
 - Casting finds screens on Raspberry Pi OS. Its pychromecast (9.x) doesn't
   have the device details the code read, so every search failed and the Cast
