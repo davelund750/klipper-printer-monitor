@@ -10,6 +10,10 @@ and version numbers follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+No current unreleased changes.
+
+## 1.0.1 - 2026-12-04
+
 ### Fixed
 - The installer installs Chromium when it's missing (Raspberry Pi OS Trixie
   comes without it) instead of stopping there, which left the kiosk without
