@@ -10,6 +10,10 @@ and version numbers follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+No current unreleased changes.
+
+## 1.1.0 - 2026-12-04
+
 ### Added
 
 - A clock under the camera: whenever there's no layer preview to show
