@@ -737,7 +737,7 @@ const doneStep = {
       box.append(
         el("div", "setup-spinner"),
         el("h1", "setup-title small", "Checking for updates…"),
-        el("p", "setup-text", "The display will restart in about a minute and a half, then show the printer.")
+        el("p", "setup-text", "The display will restart when it's done, then show the printer. That's usually a few minutes, longer when there are system updates to install.")
       );
       els.step.appendChild(box);
       setFooter({ hidden: true });
@@ -747,7 +747,7 @@ const doneStep = {
     if (wizard.status.online) {
       // Offer the latest version now, rather than at the next weekly update.
       box.append(
-        el("p", "setup-text", "Check for updates and restart? It takes about a minute and a half."),
+        el("p", "setup-text", "Check for updates and restart? It usually takes a few minutes, longer when there are system updates to install."),
         el("p", "setup-text dim", "Otherwise it updates itself automatically once a week.")
       );
       const actions = el("div", "setup-actions");
@@ -806,7 +806,7 @@ const aboutTab = {
     }
     els.step.appendChild(el("h1", "setup-title", "Klipper Printer Monitor"));
     els.step.appendChild(el("p", "setup-text", `Version: ${wizard.status.version || "unknown"}`));
-    els.step.appendChild(el("p", "setup-text dim", "It installs new versions by itself every Sunday at 4 AM, then restarts."));
+    els.step.appendChild(el("p", "setup-text dim", "It installs new versions of itself and the system every Sunday at 4 AM, then restarts."));
     if (wizard.status.online) {
       const update = el("button", "setup-btn primary", "Check for updates and restart");
       update.addEventListener("click", updateAndRestart);

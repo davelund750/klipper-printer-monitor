@@ -351,8 +351,12 @@ earlier output.
 A Pi installed from a git clone keeps itself up to date. Every Sunday at 4:00
 AM (the Pi's local time), `kiosk/update.sh` switches to the newest
 **release** in the repository it was cloned from, re-runs `./install.sh` if
-anything changed, and reboots. It reboots every week even when there's
-nothing new, which also clears Chromium's memory build-up.
+anything changed, upgrades Raspberry Pi OS's own packages (security fixes,
+Chromium, the kernel), and reboots. It reboots every week even when there's
+nothing new, which also clears Chromium's memory build-up and starts whatever
+was upgraded. The package upgrade never stops to ask (a config file you've
+changed is kept), gives up after 30 minutes, and if it fails the update
+carries on and tries again the next week.
 
 A release is a version tag, like `v1.0.0`, on a commit on `main`. Pushing to
 `main` alone doesn't reach the kiosk, so work in progress can sit there

@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Weekly self-update: switch to the newest release published on GitHub (the
 # newest vX.Y.Z tag, never unreleased work on main), re-run the installer if
-# that changed anything (so setup changes apply too, not just app files), then
+# that changed anything (so setup changes apply too, not just app files),
+# upgrade the Pi's own software (Raspberry Pi OS, Chromium, the kernel), then
 # reboot. The reboot happens every week, updates or not, which also clears
-# Chromium's memory build-up on a small Pi.
+# Chromium's memory build-up on a small Pi, and starts whatever was upgraded.
 #
 # Run as root by klipper-printer-monitor-update.timer (installed by install.sh). To run it now:
 #   sudo systemctl start klipper-printer-monitor-update.service
 # Log: /var/log/klipper-printer-monitor-update.log
 #
-# For tests (tests/test_update.sh), KPM_UPDATE_LOG changes the log file and
-# KPM_REBOOT_CMD replaces the reboot with another command.
+# For tests (tests/test_update.sh), KPM_UPDATE_LOG changes the log file,
+# KPM_REBOOT_CMD replaces the reboot with another command, and KPM_APT_CMD and
+# KPM_DPKG_CMD replace apt-get and dpkg.
 
 set -uo pipefail
 
@@ -35,6 +37,48 @@ as_owner() {
 latest_release() {
   as_owner git tag --list 'v*' --sort=-version:refname \
     | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n 1p
+}
+
+# The longest the package upgrade may take, so a stuck download can't hold off
+# the reboot (and the kiosk) indefinitely.
+UPGRADE_TIMEOUT=30m
+
+# apt-get or dpkg, never stopping to ask anything: no screen, nobody watching.
+# A config file someone changed is kept (the package's new one is saved
+# beside it); apt waits a while for the lock if apt's daily jobs hold it.
+packages() { # apt-get|dpkg, arguments...
+  local cmd="$1"
+  shift
+  if [ "$cmd" = apt-get ]; then
+    cmd="${KPM_APT_CMD:-apt-get}"
+    set -- -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"
+  else
+    cmd="${KPM_DPKG_CMD:-dpkg}"
+    set -- --force-confdef --force-confold "$@"
+  fi
+  local limit=()
+  command -v timeout > /dev/null && limit=(timeout "$UPGRADE_TIMEOUT")
+  DEBIAN_FRONTEND=noninteractive "${limit[@]}" "$cmd" "$@" >> "$LOG_FILE" 2>&1
+}
+
+# Raspberry Pi OS's own updates (security fixes, Chromium, the kernel and
+# firmware, from both Debian and Raspberry Pi's package source). The reboot
+# that follows starts the new versions. A failure is logged and the update
+# carries on: next week tries again.
+upgrade_packages() {
+  log "upgrading system packages"
+  # Finish anything an earlier upgrade left half done (say, a power cut).
+  if ! packages dpkg --configure -a; then
+    log "finishing an earlier upgrade FAILED (see above)"
+  fi
+  if ! packages apt-get update; then
+    log "package list update FAILED (see above); skipping the upgrade"
+  elif ! packages apt-get -y full-upgrade; then
+    log "package upgrade FAILED (see above)"
+  else
+    packages apt-get -y autoremove || log "removing unneeded packages FAILED (see above)"
+    log "system packages upgraded"
+  fi
 }
 
 # Everything runs inside main(), so bash has read this whole file before the
@@ -66,6 +110,8 @@ main() {
       log "switching to $release FAILED (see above); keeping the current version"
     fi
   fi
+
+  upgrade_packages
 
   log "rebooting"
   if [ -n "${KPM_REBOOT_CMD:-}" ]; then

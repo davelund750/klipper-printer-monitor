@@ -5,7 +5,8 @@
 # a stand-in installer, then runs the real kiosk/update.sh in several
 # situations: releases, unreleased work, pre-releases, a withdrawn release,
 # and failures.
-# The reboot is replaced with a no-op, so this is safe to run anywhere.
+# The reboot is replaced with a no-op and apt-get and dpkg with stand-ins that
+# only log what they were asked, so this is safe to run anywhere.
 
 set -uo pipefail
 
@@ -15,6 +16,18 @@ trap 'rm -rf "$WORK"' EXIT
 
 export KPM_UPDATE_LOG="$WORK/update.log"
 export KPM_REBOOT_CMD=true
+# Stand-ins for apt-get and dpkg: log their arguments; fail when the
+# arguments include $FAIL_PACKAGES (unset: never).
+cat > "$WORK/fake-packages" <<'STUB'
+#!/usr/bin/env bash
+echo "$(basename "$0") ran with: $*"
+[ -n "${FAIL_PACKAGES:-}" ] && [[ " $* " == *" $FAIL_PACKAGES "* ]] && exit 1
+exit 0
+STUB
+chmod +x "$WORK/fake-packages"
+ln -s fake-packages "$WORK/fake-apt-get"
+ln -s fake-packages "$WORK/fake-dpkg"
+export KPM_APT_CMD="$WORK/fake-apt-get" KPM_DPKG_CMD="$WORK/fake-dpkg"
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 
@@ -148,6 +161,32 @@ run_update "$UPDATE"
 expect_log "logs the failure" "installer FAILED"
 expect_log "still reboots" "rebooting"
 expect_on "keeps the new version" "$PI" "$DEV" v1.12.0
+
+echo "System packages, every week:"
+run_update "$UPDATE"
+expect_log "finishes any half-done upgrade first" "fake-dpkg ran with: --force-confdef --force-confold --configure -a"
+expect_log "refreshes the package lists" "fake-apt-get ran with: .* update$"
+expect_log "upgrades without asking, keeping changed config files" \
+  "fake-apt-get ran with: -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -y full-upgrade"
+expect_log "removes what's no longer needed" "fake-apt-get ran with: .* -y autoremove"
+expect_log "reports it upgraded" "system packages upgraded"
+if [ "$(grep -n "system packages upgraded" "$KPM_UPDATE_LOG" | cut -d: -f1)" -lt "$(grep -n "rebooting" "$KPM_UPDATE_LOG" | cut -d: -f1)" ]; then
+  pass "upgrades before the reboot"
+else
+  fail "upgrades before the reboot"
+fi
+
+echo "When the package lists can't be fetched:"
+FAIL_PACKAGES=update run_update "$UPDATE"
+expect_log "logs the failure" "package list update FAILED"
+expect_no_log "doesn't try to upgrade" "full-upgrade"
+expect_log "still reboots" "rebooting"
+
+echo "When the upgrade fails:"
+FAIL_PACKAGES=full-upgrade run_update "$UPDATE"
+expect_log "logs the failure" "package upgrade FAILED"
+expect_no_log "doesn't claim it upgraded" "system packages upgraded"
+expect_log "still reboots" "rebooting"
 
 echo
 if [ "$failures" -eq 0 ]; then

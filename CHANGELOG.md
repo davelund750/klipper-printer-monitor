@@ -10,7 +10,18 @@ and version numbers follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
-No current unreleased changes.
+### Added
+
+- The weekly update also upgrades the Pi's own software (Raspberry Pi OS,
+  Chromium, the kernel and firmware) before it reboots. It never stops to
+  ask, keeps config files you've changed, gives up after 30 minutes, and
+  finishes an upgrade a power cut interrupted. A failure is logged and the
+  update carries on.
+
+### Changed
+
+- The About tab no longer promises the update takes a minute and a half:
+  it can take longer when there are system updates.
 
 ## 1.1.0 - 2026-12-04
 
