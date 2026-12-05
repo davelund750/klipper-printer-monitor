@@ -10,6 +10,10 @@ and version numbers follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+No current unreleased changes.
+
+## 1.1.1 - 2026-12-04
+
 ### Added
 
 - The weekly update also upgrades the Pi's own software (Raspberry Pi OS,
